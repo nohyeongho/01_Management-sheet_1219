@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --canvas-beige: #F6F1E7;
+    --header-surface: #FAF7F0;
+    --card-surface: #FFFDF9;
+    --table-muted: #F3ECE0;
+    --warm-border: #E6DDD0;
+    --warm-border-strong: #DFD4C3;
+    --lg-red: #A50034;
+    --text-primary: #1A1416;
+    --text-secondary: #57534E;
+    --text-secondary-dark: #2D2427;
+  }
+
+  html,
+  body {
+    background-color: #F6F1E7;
+    color: #1A1416;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.font-mono-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 135° 보라-빨강 그라데이션 (Signature Gradient) */
+.lg-gradient-bg {
+  background: linear-gradient(135deg, #7E22CE 0%, #A50034 55%, #E11D48 100%);
+}
+
+.lg-gradient-text {
+  background: linear-gradient(135deg, #7E22CE 0%, #A50034 55%, #E11D48 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lg-gradient-border {
+  background:
+    linear-gradient(#FFFDF9, #FFFDF9) padding-box,
+    linear-gradient(135deg, #7E22CE 0%, #A50034 55%, #E11D48 100%) border-box;
+  border: 1.5px solid transparent;
+}
+
+.lg-gradient-border-soft {
+  background:
+    linear-gradient(#FFFDF9, #FFFDF9) padding-box,
+    linear-gradient(
+      135deg,
+      rgba(126, 34, 206, 0.55) 0%,
+      rgba(165, 0, 52, 0.65) 55%,
+      rgba(225, 29, 72, 0.55) 100%
+    ) border-box;
+  border: 1.5px solid transparent;
+}
+
+/* Custom subtle warm scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #F3ECE0;
+}
+::-webkit-scrollbar-thumb {
+  background: #D6C9B6;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B8A790;
+}

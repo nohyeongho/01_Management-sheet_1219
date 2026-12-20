@@ -216,13 +216,12 @@ export default function App() {
     };
   }, [rows, selectedGroups]);
 
-  // Filtered & sorted rows + live telemetry (ms)
-  const { filteredRows, queryTimeMs } = useMemo(() => {
-    const t0 = performance.now();
+  // 제품군 필터를 제외한 나머지 조건(검색어, 세부제품, 연도, 메타 상태)을 먼저 적용한다.
+  // 제품군 요약 칩에서 특정 제품군을 선택하더라도 다른 제품군의 건수를 계속 비교·다중 선택할 수 있게 하기 위함이다.
+  const filteredWithoutGroup = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
-    const matched = rows.filter((r) => {
-      if (selectedGroups.length > 0 && !selectedGroups.includes(r.제품군)) return false;
+    return rows.filter((r) => {
       if (selectedSubs.length > 0 && !selectedSubs.includes(r.세부제품)) return false;
       if (selectedYears.length > 0) {
         const y = r.업로드일 ? r.업로드일.slice(0, 4) : '';
@@ -257,6 +256,34 @@ export default function App() {
 
       return true;
     });
+  }, [rows, searchQuery, selectedSubs, selectedYears, selectedMetaStatuses]);
+
+  // 현재 조건에 맞는 제품군별 건수 및 누락 건수 요약
+  const groupSummaryList = useMemo(() => {
+    const map = new Map();
+    for (const r of filteredWithoutGroup) {
+      const group = r.제품군 || '미분류';
+      const entry = map.get(group) || { group, count: 0, issueCount: 0 };
+      entry.count += 1;
+      if (getMetaStatus(r) !== '완비') {
+        entry.issueCount += 1;
+      }
+      map.set(group, entry);
+    }
+
+    return Array.from(map.values()).sort(
+      (a, b) => b.count - a.count || a.group.localeCompare(b.group, 'ko')
+    );
+  }, [filteredWithoutGroup]);
+
+  // Filtered & sorted rows + live telemetry (ms)
+  const { filteredRows, queryTimeMs } = useMemo(() => {
+    const t0 = performance.now();
+
+    const matched =
+      selectedGroups.length > 0
+        ? filteredWithoutGroup.filter((r) => selectedGroups.includes(r.제품군))
+        : filteredWithoutGroup;
 
     const sorted = [...matched].sort((a, b) => {
       const { key, direction } = sortConfig;
@@ -286,15 +313,7 @@ export default function App() {
 
     const elapsed = Math.max(0.1, performance.now() - t0).toFixed(1);
     return { filteredRows: sorted, queryTimeMs: elapsed };
-  }, [
-    rows,
-    searchQuery,
-    selectedGroups,
-    selectedSubs,
-    selectedYears,
-    selectedMetaStatuses,
-    sortConfig,
-  ]);
+  }, [filteredWithoutGroup, selectedGroups, sortConfig]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -857,6 +876,78 @@ export default function App() {
                       );
                     })}
                   </div>
+                </div>
+
+                {/* Row 3: 제품군별 요약 (클릭 시 제품군 필터 토글) */}
+                <div className="pt-2.5 border-t border-[#E6DDD0] space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11.5px] font-bold text-[#57534E]">제품군별 요약</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#F3ECE0] text-[#2D2427] text-[11px] font-semibold tabular-nums">
+                        {groupSummaryList.length}개군 · {filteredWithoutGroup.length}건
+                      </span>
+                    </div>
+                    {selectedGroups.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedGroups([]);
+                          setSelectedSubs([]);
+                          setPage(1);
+                        }}
+                        className="text-[11px] font-semibold text-[#A50034] hover:underline"
+                      >
+                        제품군 선택 해제 ({selectedGroups.length})
+                      </button>
+                    )}
+                  </div>
+
+                  {groupSummaryList.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {groupSummaryList.map(({ group, count, issueCount }) => {
+                        const active = selectedGroups.includes(group);
+                        return (
+                          <button
+                            key={group}
+                            type="button"
+                            title={
+                              issueCount > 0
+                                ? `${group}: 총 ${count}건 (메타 누락 ${issueCount}건)`
+                                : `${group}: 총 ${count}건`
+                            }
+                            onClick={() => {
+                              const next = active
+                                ? selectedGroups.filter((g) => g !== group)
+                                : [...selectedGroups, group];
+                              setSelectedGroups(next);
+                              setSelectedSubs([]);
+                              setPage(1);
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition-all ${
+                              active
+                                ? 'lg-gradient-bg text-white shadow-xs'
+                                : 'bg-[#FAF7F0] border border-[#DFD4C3] text-[#2D2427] hover:bg-[#F3ECE0]'
+                            }`}
+                          >
+                            <span>{group}</span>
+                            <span
+                              className={`px-1.5 py-0.2 rounded-full text-[10.5px] font-bold tabular-nums ${
+                                active
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-[#EFE6D8] text-[#A50034]'
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[12px] text-[#57534E]">
+                      현재 필터 조건에 해당하는 제품군이 없습니다.
+                    </p>
+                  )}
                 </div>
               </section>
 
